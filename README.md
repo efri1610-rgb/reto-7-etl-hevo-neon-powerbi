@@ -4,7 +4,7 @@
 
 Proyecto técnico desarrollado en el marco del programa **Odisea Data (BI y Big Data)**. El sistema automatiza la extracción desde fuentes relacionales SQL, ejecuta transformaciones en flujo y consolida los datos en un entorno cloud para analizar la evolución de los inventarios comerciales y su relación con el crecimiento del PIB en España.
 
-![Dashboard Reto 7](https://github.com)
+![Dashboard Reto 7](https://github.com/efri1610-rgb/reto-7-etl-hevo-neon-powerbi/raw/main/assets/dashboard%20reto%207.png)
 
 ### Resumen Ejecutivo y Alcance
 

@@ -1,0 +1,55 @@
+{
+  "proyecto": "Reto 7 - Proceso ETL con herramientas de integración de datos",
+  "autora": "Eva Plana Obispo",
+  "fecha": "2026-12-27",
+  "herramienta_etl": {
+    "nombre": "Hevo Data (Cloud SaaS)",
+    "region": "Europe (Frankfurt)",
+    "justificacion": "Ejecución 100% en la nube para optimizar recursos en cliente con 4 GB RAM, conectores nativos REST/SQL y modelado SQL integrado."
+  },
+  "pipelines": [
+    {
+      "id": 1,
+      "nombre": "01_INE_Stocks_GitHub",
+      "tipo_origen": "REST API (JSON derivado de CSV oficial INE)",
+      "endpoint": "https://githubusercontent.com",
+      "data_root": "$.*",
+      "paginacion": "No Pagination",
+      "destino_tabla": "public.src1_api",
+      "filas_extraidas": 2640
+    },
+    {
+      "id": 2,
+      "nombre": "02_Maestro_Sectores_SQL",
+      "tipo_origen": "PostgreSQL (Neon Serverless - source_db)",
+      "modo_ingesta": "Table (Full Load)",
+      "tabla_origen": "public.dim_sectores",
+      "destino_tabla": "public.src2_dim_sectores",
+      "filas_extraidas": 4
+    },
+    {
+      "id": 3,
+      "nombre": "03_API_Divisas_BCE",
+      "tipo_origen": "REST API (World Bank Open Data API)",
+      "endpoint": "https://worldbank.org",
+      "data_root": "$[1].*",
+      "paginacion": "No Pagination",
+      "destino_tabla": "public.src3_api",
+      "filas_extraidas": 50
+    }
+  ],
+  "destino_data_warehouse": {
+    "nombre": "Neon_DataWarehouse_Reto7",
+    "motor": "PostgreSQL 17 (AWS eu-central-1 Frankfurt)",
+    "base_datos": "neondb",
+    "esquema": "public",
+    "ssl": true
+  },
+  "modelo_transformacion": {
+    "nombre_tabla_salida": "public.dataset_final_etl",
+    "modo_carga": "Full Refresh (Truncate & Load)",
+    "frecuencia": "1 Hr + Ejecuciones bajo demanda",
+    "filas_finales": 660,
+    "consulta_sql": "SELECT DISTINCT s2.id_sector, s2.codigo_cnae, TRIM(s1.general_y_por_sector_de_actividad) AS sector_actividad, s2.rotacion_esperada, s2.ponderacion_pib, TO_DATE(REPLACE(s1.periodo, 'M', '-') || '-01', 'YYYY-MM-DD') AS fecha_periodo, CAST(SUBSTRING(s1.periodo, 1, 4) AS INTEGER) AS anio, CAST(REPLACE(TRIM(s1.total), ',', '.') AS NUMERIC(10,3)) AS indice_stocks, ROUND(CAST(s3.value AS NUMERIC), 2) AS crecimiento_pib_espana_pct, ROUND((CAST(REPLACE(TRIM(s1.total), ',', '.') AS NUMERIC(10,3)) * s2.ponderacion_pib) / 100, 3) AS indice_ponderado_pib, CASE WHEN CAST(REPLACE(TRIM(s1.total), ',', '.') AS NUMERIC(10,3)) >= 120 THEN 'Stock Alto' WHEN CAST(REPLACE(TRIM(s1.total), ',', '.') AS NUMERIC(10,3)) >= 95 THEN 'Stock Normal' ELSE 'Stock Bajo' END AS clasificacion_inventario FROM public.src1_api s1 INNER JOIN public.src2_dim_sectores s2 ON TRIM(s1.general_y_por_sector_de_actividad) = TRIM(s2.sector_ine) LEFT JOIN public.src3_api s3 ON SUBSTRING(s1.periodo, 1, 4) = TRIM(s3.date) AND s3.countryiso3code = 'ESP' AND s3.value IS NOT NULL WHERE TRIM(s1._ndice_y_tasas) = 'Índice' AND s1.total IS NOT NULL AND TRIM(s1.total) NOT IN ('', '..', '-') ORDER BY s2.id_sector ASC, fecha_periodo DESC;"
+  }
+}
